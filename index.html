@@ -18,27 +18,20 @@
     background:var(--bg);
     color:var(--ink);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    display:flex;align-items:center;justify-content:center;
-    padding:24px;min-height:100%;
+    display:flex;align-items:flex-start;justify-content:center;
+    padding:0;min-height:100%;
     font-variant-numeric:tabular-nums;
   }
 
-  /* ---------- phone frame ---------- */
+  /* ---------- full-screen app ---------- */
   .phone{
     position:relative;
-    width:412px;max-width:100%;
-    min-height:812px;
+    width:100%;max-width:480px;
+    min-height:100vh;
     background:var(--bg);
-    border:1px solid var(--frame);
-    border-radius:40px;
-    padding:18px 16px 26px;
+    padding:22px 18px 40px;
     overflow:hidden;
     display:flex;flex-direction:column;
-    box-shadow:0 30px 80px -40px rgba(0,0,0,.45);
-  }
-  .speaker{
-    width:74px;height:6px;border-radius:6px;background:var(--frame);
-    margin:2px auto 18px;
   }
 
   /* ---------- top bar ---------- */
@@ -174,7 +167,6 @@
 </head>
 <body>
   <div class="phone" id="phone">
-    <div class="speaker"></div>
 
     <div class="topbar">
       <div class="ic" aria-hidden="true">
@@ -353,24 +345,22 @@
 
   /* ---------- confetti + golden poppers ---------- */
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const phone = document.getElementById('phone');
   const fx = document.createElement('canvas');
-  fx.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:40;';
-  phone.appendChild(fx);
+  fx.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:60;';
+  document.body.appendChild(fx);
   const fctx = fx.getContext('2d');
   const DPR = Math.min(2, window.devicePixelRatio || 1);
   let cssW = 0, cssH = 0, parts = [], raf = null;
   function sizeFx(){
-    const r = phone.getBoundingClientRect();
-    cssW = r.width; cssH = r.height;
+    cssW = window.innerWidth; cssH = window.innerHeight;
     fx.width = cssW*DPR; fx.height = cssH*DPR;
     fctx.setTransform(DPR,0,0,DPR,0,0);
   }
   sizeFx();
   window.addEventListener('resize', sizeFx);
 
-  const GOLD = ['#FFD700','#F7CB45','#E5A82B','#FFE89B','#C99417'];
-  const FEST = ['#9a63e8','#f4ba1f','#f25fa0','#ffffff','#b27bff','#ffa6cf'];
+  const GOLD = ['#FFD700','#F7CB45','#E5A82B','#FFE89B','#C99417','#FFC400'];
+  const FEST = ['#9a63e8','#f4ba1f','#f25fa0','#ffffff','#b27bff','#ffa6cf','#FFD700'];
 
   function spawn(x,y,angle,spread,count,palette,power,gravity){
     for(let i=0;i<count;i++){
@@ -379,31 +369,38 @@
       parts.push({
         x, y,
         vx:Math.cos(a)*sp, vy:Math.sin(a)*sp,
-        g:gravity, drag:0.987,
-        size:5+Math.random()*6,
+        g:gravity, drag:0.988,
+        size:6+Math.random()*8,
         color:palette[(Math.random()*palette.length)|0],
+        rot:Math.random()*6.28, vr:(Math.random()-.5)*0.4,
+        strip:Math.random()<0.55
+      });
+    }
+  }
+  function rain(n){
+    for(let i=0;i<n;i++){
+      parts.push({
+        x:Math.random()*cssW, y:-12-Math.random()*120,
+        vx:(Math.random()-.5)*2, vy:1.5+Math.random()*3,
+        g:0.06+Math.random()*0.05, drag:0.997,
+        size:6+Math.random()*7,
+        color:FEST[(Math.random()*FEST.length)|0],
         rot:Math.random()*6.28, vr:(Math.random()-.5)*0.35,
         strip:Math.random()<0.55
       });
     }
   }
+  function poppers(power){
+    // golden poppers exploding from the bottom corners + centre, up and inward
+    spawn(20, cssH-14, -Math.PI/3,       1.05, 220, GOLD, power, 0.18);
+    spawn(cssW-20, cssH-14, -2*Math.PI/3, 1.05, 220, GOLD, power, 0.18);
+    spawn(cssW/2, cssH-8,  -Math.PI/2,    1.5,  150, GOLD, power*0.9, 0.18);
+  }
   function launchConfetti(){
     if(reduceMotion) return;
-    // golden poppers exploding from the two bottom corners (up and inward)
-    spawn(16, cssH-12, -Math.PI/3, 0.9, 80, GOLD, 13, 0.16);
-    spawn(cssW-16, cssH-12, -2*Math.PI/3, 0.9, 80, GOLD, 13, 0.16);
-    // festive confetti raining from the top
-    for(let i=0;i<70;i++){
-      parts.push({
-        x:Math.random()*cssW, y:-12-Math.random()*60,
-        vx:(Math.random()-.5)*1.6, vy:1+Math.random()*2.2,
-        g:0.05+Math.random()*0.04, drag:0.996,
-        size:5+Math.random()*5,
-        color:FEST[(Math.random()*FEST.length)|0],
-        rot:Math.random()*6.28, vr:(Math.random()-.5)*0.3,
-        strip:Math.random()<0.55
-      });
-    }
+    poppers(20); rain(280);
+    setTimeout(()=>{ if(!reduceMotion){ poppers(18); rain(180); if(!raf) raf=requestAnimationFrame(loopFx); } }, 220);
+    setTimeout(()=>{ if(!reduceMotion){ poppers(16); rain(140); if(!raf) raf=requestAnimationFrame(loopFx); } }, 480);
     if(!raf) raf = requestAnimationFrame(loopFx);
   }
   function loopFx(){
